@@ -1,0 +1,38 @@
+name: Factory CI smoke (synthetic)
+run-name: Synthetic Factory CI fixture
+
+on:
+  workflow_dispatch:
+    inputs:
+      outcome:
+        description: Outcome of this controlled test
+        required: true
+        default: success
+        type: choice
+        options:
+          - success
+          - failure
+
+permissions: {}
+
+jobs:
+  controlled-check:
+    name: Factory CI smoke check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Emit the controlled result
+        shell: bash
+        env:
+          FIXTURE_OUTCOME: ${{ inputs.outcome }}
+        run: |
+          set -euo pipefail
+          case "$FIXTURE_OUTCOME" in
+            success) result=0 ;;
+            failure) result=1 ;;
+            *) printf '%s\n' 'Unsupported fixture outcome' >&2; exit 64 ;;
+          esac
+          printf 'FACTORY_CI_FIXTURE controlled-test run_id=%s run_attempt=%s ref=%s outcome=%s\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_REF" "$FIXTURE_OUTCOME"
+          exit "$result"
